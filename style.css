@@ -1,0 +1,287 @@
+@import "tailwindcss";
+body {
+  background: #f5f7fb;
+  color: #17263c;
+  font:
+    14px/1.5 "Segoe UI",
+    Arial,
+    sans-serif;
+}
+button {
+  cursor: pointer;
+  transition: 0.15s;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover {
+  filter: brightness(0.91);
+}
+h1 {
+  font-size: clamp(21px, 3vw, 29px);
+  letter-spacing: -0.045em;
+  font-weight: 720;
+}
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  font-weight: 680;
+}
+p {
+  color: #63738b;
+  font-size: 13px;
+}
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.logo,
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #366cf4;
+  color: white;
+  flex-shrink: 0;
+}
+.avatar {
+  background: #284367;
+  border-radius: 100%;
+  font-size: 12px;
+}
+aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 218px;
+  background: #102038;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 17px 16px;
+  overflow: auto;
+  z-index: 20;
+}
+aside > div:first-child {
+  padding-left: 9px;
+}
+aside button {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 5px;
+  color: #bbc9de;
+  font-weight: 500;
+  width: 100%;
+}
+aside button:hover {
+  background: #213653;
+  color: white;
+}
+aside button.active,
+.primary {
+  background: #2e64ea;
+  color: white;
+}
+.primary,
+.secondary,
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.primary,
+.secondary {
+  padding: 0 14px;
+  height: 40px;
+}
+.secondary {
+  border: 1px solid #dae1ec;
+  background: white;
+  padding: 0 12px;
+}
+.link {
+  color: #245bd6;
+}
+main {
+  margin-left: 218px;
+  padding: 32px 4vw 60px;
+  max-width: 1620px;
+}
+.panel,
+dialog {
+  background: white;
+  border: 1px solid #e2e7ef;
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 2px 4px #182d5104;
+  min-width: 0;
+}
+.metric strong {
+  font-size: clamp(20px, 2vw, 28px);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.metric span {
+  padding: 8px;
+  border-radius: 11px;
+}
+.metric p {
+  font-weight: 550;
+}
+.ring {
+  width: 130px;
+  height: 130px;
+  border-radius: 100%;
+  margin: 13px auto;
+  display: grid;
+  place-items: center;
+}
+.ring div {
+  width: 100px;
+  height: 100px;
+  border-radius: 100%;
+  background: white;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.ring strong {
+  font-size: 26px;
+  line-height: 1.15;
+}
+i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 100%;
+  margin-right: 9px;
+}
+.recharts-wrapper {
+  font-size: 11px;
+}
+table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 13px;
+}
+td,
+th {
+  padding: 15px 19px;
+}
+th {
+  background: #f9fafd;
+  font-weight: 550;
+  color: #61718b;
+  font-size: 12px;
+}
+td {
+  border-top: 1px solid #edf0f6;
+  color: #475872;
+}
+td:first-child {
+  font-weight: 600;
+  color: #192a43;
+}
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 22px;
+  padding: 5px 10px;
+  background: #e3f7ef;
+  color: #08735f;
+}
+.Low,
+.Pending {
+  background: #fff3dc;
+  color: #9e5704;
+}
+.Out {
+  background: #feecec;
+  color: #ba3535;
+}
+label {
+  font-weight: 550;
+  font-size: 13px;
+}
+form label:not(.flex) {
+  display: block;
+}
+input:not([type="checkbox"]),
+select {
+  background: white;
+  font-weight: 400;
+  display: block;
+  margin-top: 5px;
+  height: 40px;
+  border: 1px solid #d9e1ee;
+  border-radius: 8px;
+  width: 100%;
+  padding: 0 11px;
+  font-size: 14px;
+}
+dialog {
+  margin: auto;
+  width: min(430px, 94vw);
+  max-height: 92vh;
+  color: inherit;
+  padding: 24px;
+}
+dialog::backdrop {
+  background: #0b1b3766;
+  backdrop-filter: blur(3px);
+}
+.access {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 70% 5%, #294f86, #102038 75%);
+  padding: 16px;
+}
+.access form {
+  width: min(435px, 100%);
+  padding: 32px;
+}
+[role="alert"] {
+  color: #bd2828;
+}
+[role="alert"]:empty {
+  display: none;
+}
+@media (max-width: 767px) {
+  aside {
+    display: none;
+  }
+  aside.show {
+    display: flex;
+  }
+  main {
+    margin: 0;
+    padding: 20px 14px;
+  }
+  .metric {
+    padding: 12px;
+  }
+  .metric span {
+    padding: 4px;
+  }
+  .metric p {
+    font-size: 12px;
+  }
+  .primary,
+  .secondary {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
