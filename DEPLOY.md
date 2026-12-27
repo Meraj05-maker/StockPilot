@@ -1,54 +1,45 @@
-# StockPilot on GitHub, Neon and Render
+# Upgrade StockPilot on Render
 
-Use this copy in a separate folder. Keep your original local StockPilot folder for its data. The online database starts empty. Your local admin password, accounts and stock will stay on your PC.
+## Protect the existing shop
 
-## 1. Create a GitHub repository
+1. Rotate any previously exposed Neon password first. Keep the updated pooled connection string private. Update DATABASE_URL in Render and any private local .env using that database.
+2. Make a backup or snapshot of your Neon database before deployment. Test the upgrade on a separate database copy first. The new app runs the migration when the server starts. Keep your old .env, local data and .git folders private and out of this ZIP.
+3. Stop old local servers connected to production. Schedule a maintenance window. Suspend the old service or otherwise prevent old code from serving requests during the cutover. The old app has no workspace filters. Never run it against the upgraded database.
 
-Open https://github.com/new and create an empty private repository named StockPilot. Leave README, license and .gitignore unchecked. Check the selected owner. Open the extracted folder containing package.json and render.yaml in VS Code. Use PowerShell.
+## Local preview
 
-```powershell
-Get-Location
-Get-ChildItem -Name
-git init -b main
-git add .
-git status --short
-```
+Extract this ZIP into a fresh folder without .env and follow README.md. The fresh local workspace does not change your online account. To test a copy of the original Neon database use only its separate test branch URL.
 
-Check the file list. It must include render.yaml, package.json, package-lock.json and .gitignore. Stop if secrets, .env, node_modules or data appear. Check git config user.name and git config user.email before committing. Use the HTTPS URL of the new, empty repository when prompted.
+## Publish from Windows
+
+Keep your existing Git repository at D:\StockPilot. First check git status and preserve any local edits. Copy the contents of the new ZIP over your project source files, without replacing .git, .env or data. If you have custom edits, merge them first. Do not copy node_modules or dist. The included render.yaml assumes the existing Singapore service. Confirm the region matches the existing service and review git diff.
 
 ```powershell
-git commit -m "Prepare StockPilot for Neon and Render"
-$repo = Read-Host "Paste the new GitHub HTTPS repository URL"
-git remote add origin $repo
+Set-Location D:\StockPilot
 git remote -v
-git push -u origin main
+git status
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+git add .gitignore README.md DEPLOY.md INTERVIEW.md api.js db.js index.html main.jsx package.json package-lock.json render.yaml schema.sql seed.js server.js style.css test.js vite.config.js legacy.sql recover.js
+git diff --cached --stat
 ```
 
-If Git asks for sign-in, choose the same account that owns the new repository. Never force push over an existing project.
+Confirm the remote is your StockPilot repository, the branch is main, and no credentials or database files are staged. Pushing can start deployment.
 
-## 2. Create a separate Neon database
+```powershell
+git commit -m "Add public signup, isolated business workspaces and password recovery"
+git push origin main
+```
 
-In https://console.neon.tech create a new project for StockPilot. Select an available free option. Use Connect and copy the pooled PostgreSQL connection string with its TLS options intact. This is a password-bearing secret. Enter it only into Render's DATABASE_URL field. Do not send it in chat or store it in Git.
+Use the existing Render service. Keep DATABASE_URL and JWT_SECRET in its environment. SETUP_KEY is no longer required. Ensure Render deploys the new commit before opening access. If auto-deploy is disabled, deploy the latest commit manually. Check /healthz, sign in to the existing shop and verify inventory. Existing users are grouped into Original workspace. Previous sessions require a fresh login. Check a second account in an incognito window before sharing the URL. A rollback to the old app requires restoring the matching pre-upgrade database backup.
 
-## 3. Deploy the Render Blueprint
+## If the original owner forgot the password
 
-At https://dashboard.render.com select New and Blueprint. Authorize access to only the StockPilot repository. Select the main branch and render.yaml. The configuration requests one free web service and uses Neon for storage. Review the plan and stop if the dashboard asks you to pay.
+After a successful upgrade, only a trusted database operator should use this command. Verify the account owner's identity first. Use a private terminal with .env pointing to the same Neon database as Render. For local PGlite stop the local app before using this command.
 
-Supply DATABASE_URL when prompted. The Blueprint generates independent JWT_SECRET and SETUP_KEY values. Apply the Blueprint and wait for the build and health check to succeed. Copy the actual HTTPS service URL from Render.
+```powershell
+node --env-file-if-exists=.env recover.js
+```
 
-## 4. Initialize your admin
-
-Open the service's Environment settings privately and copy SETUP_KEY. On the live app, enter that key in Workspace setup key, create a new admin account and choose whether to load fictional data. Leave sample data checked for a portfolio demonstration. Keep both keys private. Later sign-ins need only your email and password.
-
-## 5. Verify before sharing
-
-- Open /healthz on the deployed host and confirm OK. This checks that the server started.
-- Sign in, record a sample sale, refresh and check inventory. Verify the sale remains after a service restart.
-- Test a staff account in a private browser window. Keep the admin account private.
-- To share a résumé link, copy the HTTPS address from the live service. Visitors see a login screen. Use screenshots or a recorded walkthrough for an unauthenticated portfolio preview.
-- If the service fails, check the build log, the three secret names and the Neon URL. Never post secrets in a log or a screenshot.
-
-Configuration references
-
-- https://render.com/docs/blueprint-spec
-- https://neon.com/docs/connect/connect-from-any-app
+Enter the account email at the prompt. The command revokes old sessions and prints a private single-use recovery code. Use it with Forgot password? on the matching site. Never send the code in chat or show it in screenshots. Save the replacement code in a password manager. Do not run this command as a Render build or start command.

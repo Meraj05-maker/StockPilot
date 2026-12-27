@@ -1,9 +1,9 @@
-export async function seed(tx, actor) {
+export async function seed(tx, actor, workspace) {
   const suppliers = [];
   for (const name of ["Circuit House", "Nova Systems", "Pixel Supply"]) {
     const result = await tx.query(
-      "INSERT INTO suppliers(name,email) VALUES($1,$2) RETURNING id",
-      [name, name.replace(" ", "").toLowerCase() + "@example.com"],
+      "INSERT INTO suppliers(name,email,workspace_id) VALUES($1,$2,$3) RETURNING id",
+      [name, name.replace(" ", "").toLowerCase() + "@example.com", workspace],
     );
     suppliers.push(result.rows[0].id);
   }
@@ -19,8 +19,8 @@ export async function seed(tx, actor) {
     ["Portable SSD", "SD-500", 5999, 15, 4],
   ].entries()) {
     const result = await tx.query(
-      "INSERT INTO products(name,sku,price,stock,minimum,supplier) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",
-      [name, sku, price * 100, stock, minimum, suppliers[i % 3]],
+      "INSERT INTO products(name,sku,price,stock,minimum,supplier,workspace_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",
+      [name, sku, price * 100, stock, minimum, suppliers[i % 3], workspace],
     );
     products.push(result.rows[0]);
   }
@@ -28,17 +28,17 @@ export async function seed(tx, actor) {
   for (let i = 0; i < 14; i++) {
     const p = products[i % 8];
     await tx.query(
-      "INSERT INTO sales(product,qty,price,actor,created,request_id) VALUES($1,$2,$3,$4,now()-$5::int*interval '1 day',gen_random_uuid())",
-      [p.id, [4, 2, 3, 1, 2, 4, 1][i % 7], p.price, actor, i % 7],
+      "INSERT INTO sales(product,qty,price,actor,created,request_id,workspace_id) VALUES($1,$2,$3,$4,now()-$5::int*interval '1 day',gen_random_uuid(),$6)",
+      [p.id, [4, 2, 3, 1, 2, 4, 1][i % 7], p.price, actor, i % 7, workspace],
     );
   }
   for (const p of products.slice(0, 2))
     await tx.query(
-      "INSERT INTO orders(product,supplier,qty) VALUES($1,$2,20)",
-      [p.id, p.supplier],
+      "INSERT INTO orders(product,supplier,qty,workspace_id) VALUES($1,$2,20,$3)",
+      [p.id, p.supplier, workspace],
     );
   await tx.query(
-    "INSERT INTO activity(actor,detail) VALUES($1,'Loaded sample inventory and sales')",
-    [actor],
+    "INSERT INTO activity(actor,workspace_id,detail) VALUES($1,$2,'Loaded sample inventory and sales')",
+    [actor, workspace],
   );
 }

@@ -1,4 +1,181 @@
-@import "tailwindcss";
+/* Shared browser defaults */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p,
+button,
+input,
+select {
+  margin: 0;
+}
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #79a4ff;
+  outline-offset: 2px;
+}
+table {
+  border-collapse: collapse;
+}
+svg {
+  display: block;
+}
+input::placeholder {
+  color: #79869b;
+}
+
+/* Branding, account and mobile navigation */
+.brand,
+.account-info,
+.page-title,
+.sample-option,
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 28px;
+}
+.nav-label {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin: 48px 0 12px;
+  padding-left: 12px;
+  color: #94a3b8;
+}
+.account {
+  margin-top: auto;
+  border-top: 1px solid #334155;
+  padding-top: 20px;
+}
+.account-info {
+  padding: 0 8px;
+  margin-bottom: 12px;
+}
+.account-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account-role {
+  font-size: 12px;
+  color: #94a3b8;
+}
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 40%);
+  z-index: 10;
+}
+.menu-button {
+  display: none;
+}
+.page-heading {
+  margin-bottom: 28px;
+}
+.page-actions {
+  display: flex;
+  gap: 8px;
+}
+.loading {
+  padding: 40px;
+}
+
+/* Overview */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: 20px 0;
+}
+.chart-heading {
+  margin-bottom: 24px;
+}
+.legend-row {
+  font-size: 14px;
+  line-height: 20px;
+}
+.alerts-heading {
+  margin-bottom: 12px;
+}
+
+/* Search, filters and records */
+.panel.records {
+  padding: 0;
+  overflow: hidden;
+}
+.toolbar {
+  flex-wrap: wrap;
+  padding: 16px;
+}
+.search-box {
+  position: relative;
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.search-icon {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+.toolbar input.search-field {
+  padding-left: 36px;
+  margin-top: 0;
+}
+.toolbar select.status-select {
+  width: auto;
+  margin-top: 0;
+}
+.table-scroll {
+  overflow: auto;
+}
+.row-actions {
+  display: flex;
+  gap: 12px;
+}
+.empty-state {
+  padding: 32px;
+  text-align: center;
+}
+
+/* Account and inventory forms */
+.form-stack > * + * {
+  margin-top: 16px;
+}
+.sample-option {
+  gap: 8px;
+}
+.submit-button {
+  width: 100%;
+}
 body {
   background: #f5f7fb;
   color: #17263c;
@@ -215,7 +392,7 @@ label {
   font-weight: 550;
   font-size: 13px;
 }
-form label:not(.flex) {
+form label:not(.sample-option) {
   display: block;
 }
 input:not([type="checkbox"]),
@@ -283,5 +460,68 @@ dialog::backdrop {
   .secondary {
     padding: 0 9px;
     font-size: 12px;
+  }
+}
+@media (min-width: 1280px) {
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .charts {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .menu-button {
+    display: block;
+  }
+}
+@media (max-width: 639px) {
+  .page-date {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .page-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .metric p {
+    overflow-wrap: anywhere;
+  }
+}
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.recovery-card {
+  width: min(100%, 435px);
+  padding: 32px;
+}
+.recovery-card code {
+  display: block;
+  background: #edf3ff;
+  padding: 16px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  border-radius: 8px;
+}
+.access.overlay {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  z-index: 30;
+  background: #102038b8;
+}
+.nav-label {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .access form,
+  .recovery-card {
+    padding: 22px;
   }
 }

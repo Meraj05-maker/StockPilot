@@ -26,6 +26,10 @@ export async function connect(url, path = "./data") {
       },
     };
   } else db = new PGlite(path);
-  await db.exec(readFileSync("schema.sql", "utf8"));
+  await db.transaction(async (tx) => {
+    const run = (sql) => (tx.exec ? tx.exec(sql) : tx.query(sql));
+    await run("SELECT pg_advisory_xact_lock(5739012)");
+    await run(readFileSync("schema.sql", "utf8"));
+  });
   return db;
 }

@@ -27,11 +27,12 @@ test("StockPilot API", async (t) => {
   const api = request(appFor(db, randomUUID()));
   const credentials = {
     name: "Demo",
+    business: "Meraj Electronics",
     email: "admin@example.com",
     password: "testing-only-123",
   };
   const setup = await api
-    .post("/api/setup")
+    .post("/api/signup")
     .send({ ...credentials, sample: true })
     .expect(201);
   const auth = "Bearer " + setup.body.token;
@@ -56,8 +57,8 @@ test("StockPilot API", async (t) => {
   const sale = () => ({ product: p.id, qty: 1, requestId: randomUUID() });
   const stock = async () =>
     (await dashboard()).products.find((x) => x.id === p.id).stock;
-  await t.test("only one admin and protected dashboard", async () => {
-    await api.post("/api/setup").send(credentials).expect(409);
+  await t.test("duplicate account and protected dashboard", async () => {
+    await api.post("/api/signup").send(credentials).expect(409);
     await api.get("/api/dashboard").expect(401);
     await api
       .post("/api/login")
@@ -120,20 +121,119 @@ test("StockPilot API", async (t) => {
       1025,
     );
   });
+  await t.test(
+    "a new admin gets a separate store with the same demo SKUs",
+    async () => {
+      const signup = await api
+        .post("/api/signup")
+        .send({
+          ...credentials,
+          email: "other@example.com",
+          sample: true,
+          business: "Store B",
+        })
+        .expect(201);
+      const other = "Bearer " + signup.body.token;
+      const data = (
+        await api.get("/api/dashboard").set("Authorization", other).expect(200)
+      ).body;
+      assert.equal(data.team.length, 1);
+      assert.equal(data.products.length, 8);
+      assert.equal(data.activity.length, 1);
+      assert.equal(data.sales.length, 14);
+      assert.equal(data.orders.length, 2);
+      assert.equal(data.suppliers.length, 3);
+      assert.equal(data.user.business, "Store B");
+      assert.ok(!data.products.some((x) => x.id === p.id));
+      const before = await stock();
+      await post("sales", sale(), other).expect(409);
+      await post("orders", { product: p.id, qty: 10 }, other).expect(404);
+      const originalOrder = (await dashboard()).orders.find((o) => !o.received);
+      await post("orders/" + originalOrder.id + "/receive", {}, other).expect(
+        409,
+      );
+      await api
+        .patch("/api/products/" + p.id)
+        .set("Authorization", other)
+        .send({ ...product, supplier: data.suppliers[0].id })
+        .expect(404);
+      await api
+        .delete("/api/products/" + p.id)
+        .set("Authorization", other)
+        .expect(409);
+      await post("products", product, other).expect(400);
+      assert.equal(await stock(), before);
+      const fresh = {
+        email: "other@example.com",
+        password: randomUUID(),
+        code: signup.body.code,
+      };
+      const reset = await api.post("/api/reset").send(fresh).expect(200);
+      await api.get("/api/dashboard").set("Authorization", other).expect(401);
+      await api.post("/api/reset").send(fresh).expect(400);
+      await api.post("/api/login").send(fresh).expect(200);
+      await post(
+        "recovery",
+        { password: fresh.password },
+        "Bearer " + reset.body.token,
+      ).expect(200);
+    },
+  );
   await db.close();
 });
 
-test("hosted setup protects the first administrator", async (t) => {
-  const db = await connect(null, "memory://");
-  t.after(() => db.close());
-  const setupKey = randomUUID();
-  const api = request(appFor(db, randomUUID(), setupKey));
-  const admin = {name:"Test", email:"demo@example.com", password:randomUUID()};
-  await api.get("/healthz").expect(200);
-  await api.get("/api/setup").expect(200, {ready:false, protectedSetup:true});
-  await api.post("/api/setup").send(admin).expect(403);
-  await api.post("/api/setup").send({...admin,setupKey:"wrong"}).expect(403);
-  await api.post("/api/setup").send({...admin,setupKey}).expect(201);
-  await api.post("/api/setup").send({...admin,setupKey}).expect(409);
-  await api.post("/api/login").send(admin).expect(200);
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import bcrypt from "bcryptjs";
+test("upgrade retains existing login and inventory on repeated startup", async () => {
+  const path = mkdtempSync(join(tmpdir(), "stockpilot-"));
+  const old = new PGlite(path);
+  await old.exec(readFileSync("legacy.sql", "utf8"));
+  const password = randomUUID();
+  await old.query(
+    "INSERT INTO users(name,email,password_hash,role) VALUES('Old','old@example.com',$1,'Admin')",
+    [await bcrypt.hash(password, 10)],
+  );
+  await old.exec(
+    "INSERT INTO suppliers(name,email) VALUES('Original','s@example.com'); INSERT INTO products(name,sku,supplier,price,minimum,stock) VALUES('Laptop','L1',1,12300,3,7)",
+  );
+  await old.close();
+  const first = await connect(null, path);
+  await first.close();
+  const db = await connect(null, path);
+  try {
+    const api = request(appFor(db, randomUUID()));
+    const login = await api
+      .post("/api/login")
+      .send({ email: "old@example.com", password })
+      .expect(200);
+    const data = (
+      await api
+        .get("/api/dashboard")
+        .set("Authorization", "Bearer " + login.body.token)
+        .expect(200)
+    ).body;
+    assert.equal(data.products[0].stock, 7);
+    const fresh = await api
+      .post("/api/signup")
+      .send({
+        name: "Test",
+        business: "Second",
+        email: "fresh@example.com",
+        password,
+      })
+      .expect(201);
+    const other = (
+      await api
+        .get("/api/dashboard")
+        .set("Authorization", "Bearer " + fresh.body.token)
+        .expect(200)
+    ).body;
+    assert.equal(other.products.length, 0);
+  } finally {
+    await db.close();
+    rmSync(path, { recursive: true, force: true });
+  }
 });

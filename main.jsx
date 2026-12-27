@@ -53,7 +53,7 @@ function logout() {
 }
 function Logo() {
   return (
-    <div className="flex items-center gap-3 text-xl font-bold tracking-tight">
+    <div className="brand">
       <span className="logo">
         <Boxes size={24} />
       </span>
@@ -61,97 +61,210 @@ function Logo() {
     </div>
   );
 }
-function Access() {
-  const [protectedSetup, setProtectedSetup] = useState(false);
-  const [ready, setReady] = useState(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api("setup")
-      .then((x) => {
-        setProtectedSetup(x.protectedSetup);
-        setReady(x.ready);
-      })
-      .catch((e) => setError(e.message));
-  }, []);
-  async function submit(e) {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.target));
-    body.sample = !!body.sample;
-    setBusy(true);
+function Access({ account = false, close }) {
+  const [mode, setMode] = useState(account ? "recovery" : "login");
+  const [result, done] = useState(null);
+  const [error, fail] = useState("");
+  const [busy, wait] = useState(false);
+  const signup = mode === "signup",
+    reset = mode === "reset";
+  function change(next) {
+    fail("");
+    setMode(next);
+  }
+  async function submit(event) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    data.sample = !!data.sample;
+    if (data.confirm !== undefined && data.confirm !== data.password)
+      return fail("Passwords do not match");
+    delete data.confirm;
+    wait(true);
     try {
-      sessionStorage.token = (
-        await api(ready ? "login" : "setup", "POST", body)
-      ).token;
-      location.reload();
+      const response = await api(mode, "POST", data);
+      if (response.code) done(response);
+      else {
+        sessionStorage.token = response.token;
+        location.reload();
+      }
     } catch (e) {
-      setError(e.message);
-      setBusy(false);
+      fail(e.message);
+    } finally {
+      wait(false);
     }
   }
+  const title = {
+    signup: "Create your workspace",
+    login: "Welcome back",
+    reset: "Reset your password",
+    recovery: "Replace recovery code",
+  }[mode];
+  const action = {
+    signup: "Create workspace",
+    login: "Sign in",
+    reset: "Reset password",
+    recovery: "Generate code",
+  }[mode];
   return (
-    <div className="access">
-      <form onSubmit={submit} className="panel space-y-4">
-        <Logo />
-        <h1>
-          {ready === null
-            ? "Connecting…"
-            : ready
-              ? "Welcome back"
-              : "Create your workspace"}
-        </h1>
-        {ready !== null && (
-          <>
-            {!ready && protectedSetup && (
+    <div className={"access" + (account ? " overlay" : "")}>
+      {result ? (
+        <section className="panel recovery-card form-stack">
+          <Logo />
+          <h1>Save your recovery code</h1>
+          <p>
+            Keep this code in your password manager. You’ll need it with your
+            email if you forget your password. Only this latest code will work.
+          </p>
+          <code>{result.code}</code>
+          <button
+            className="primary submit-button"
+            onClick={() => {
+              if (account) close();
+              else {
+                sessionStorage.token = result.token;
+                location.reload();
+              }
+            }}
+          >
+            {account ? "Done" : "Open dashboard"}
+          </button>
+        </section>
+      ) : (
+        <form key={mode} className="panel form-stack" onSubmit={submit}>
+          <Logo />
+          <h1>{title}</h1>
+          {signup && (
+            <>
+              <p>
+                You’ll be the admin of a new business. To join an existing
+                store, ask its admin for a staff login.
+              </p>
               <label>
-                Workspace setup key
-                <input type="password" name="setupKey" autoComplete="off" required placeholder="Private SETUP_KEY from Render" />
+                Business name
+                <input
+                  name="business"
+                  maxLength={80}
+                  required
+                  placeholder="Meraj Electronics"
+                />
               </label>
-            )}
-            {!ready && (
               <label>
-                Admin name
-                <input name="name" required placeholder="Your full name" />
+                Your name
+                <input
+                  name="name"
+                  maxLength={80}
+                  required
+                  autoComplete="name"
+                />
               </label>
-            )}
+            </>
+          )}
+          {!account && (
             <label>
               Email
               <input
                 name="email"
                 type="email"
+                autoComplete="username"
                 required
                 placeholder="you@example.com"
               />
             </label>
+          )}
+          {reset && (
+            <>
+              <p>
+                Use the latest code you saved. If you lost it, contact the site
+                owner. No email is sent.
+              </p>
+              <label>
+                Recovery code
+                <input name="code" required autoComplete="off" />
+              </label>
+            </>
+          )}
+          {account && (
+            <p>
+              Enter your password to generate a new recovery code. The previous
+              code will stop working.
+            </p>
+          )}
+          <label>
+            {reset ? "New password" : "Password"}
+            <input
+              name="password"
+              type="password"
+              autoComplete={
+                signup || reset ? "new-password" : "current-password"
+              }
+              minLength={10}
+              required
+              placeholder="At least 10 characters"
+            />
+          </label>
+          {(signup || reset) && (
             <label>
-              Password
+              Confirm password
               <input
+                name="confirm"
                 type="password"
-                name="password"
-                required
+                autoComplete="new-password"
                 minLength={10}
-                placeholder="At least 10 characters"
+                required
               />
             </label>
-            {!ready && (
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="sample" defaultChecked /> Load
-                sample products, orders and sales
-              </label>
-            )}
-            <button disabled={busy} className="primary w-full">
-              {busy ? "Please wait…" : ready ? "Sign in" : "Create workspace"}{" "}
-              <ArrowRight size={16} />
+          )}
+          {signup && (
+            <label className="sample-option">
+              <input type="checkbox" name="sample" defaultChecked />
+              Load sample inventory and sales
+            </label>
+          )}
+          <div role="alert">{error}</div>
+          <button disabled={busy} className="primary submit-button">
+            {busy ? "Please wait…" : action}
+            <ArrowRight size={16} />
+          </button>
+          {account ? (
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={close}
+            >
+              Cancel
             </button>
-            <p>
-              {ready
-                ? "Use the account your administrator created."
-                : "The first account manages inventory and creates staff logins."}
-            </p>
-          </>
-        )}
-        <div role="alert">{error}</div>
-      </form>
+          ) : mode === "login" ? (
+            <div className="auth-links">
+              <button
+                type="button"
+                disabled={busy}
+                className="link"
+                onClick={() => change("signup")}
+              >
+                Sign up
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                className="link"
+                onClick={() => change("reset")}
+              >
+                Forgot password?
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={() => change("login")}
+            >
+              Back to sign in
+            </button>
+          )}
+        </form>
+      )}
     </div>
   );
 }
@@ -243,7 +356,7 @@ function Editor({ data, modal, close, refresh }) {
   }
   return (
     <dialog ref={ref} onCancel={close}>
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="form-stack" onSubmit={submit}>
         <div className="between">
           <h2>{title}</h2>
           <button type="button" onClick={close} aria-label="Close">
@@ -335,7 +448,7 @@ function Editor({ data, modal, close, refresh }) {
           </p>
         )}
         <div role="alert">{error}</div>
-        <button className="primary w-full" disabled={busy}>
+        <button className="primary submit-button" disabled={busy}>
           {busy ? "Saving…" : title}
         </button>
       </form>
@@ -388,7 +501,7 @@ function Overview({ data, go }) {
     b = ((counts[0] + counts[1]) / products.length) * 100;
   return (
     <>
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="metrics">
         {stats.map(([Icon, label, value, color]) => (
           <div key={label} className="panel metric">
             <div className="between">
@@ -401,9 +514,9 @@ function Overview({ data, go }) {
           </div>
         ))}
       </div>
-      <div className="grid lg:grid-cols-[1.9fr_1fr] gap-5 my-5">
+      <div className="charts">
         <section className="panel">
-          <div className="between mb-6">
+          <div className="between chart-heading">
             <h2>Sales trend</h2>
             <p>Last 7 days</p>
           </div>
@@ -470,7 +583,7 @@ function Overview({ data, go }) {
             </div>
           </div>
           {["In stock", "Low stock", "Out of stock"].map((name, i) => (
-            <div className="between text-sm" key={name}>
+            <div className="between legend-row" key={name}>
               <p>
                 <i
                   style={{ background: ["#10aa88", "#ffb443", "#ef6464"][i] }}
@@ -482,7 +595,7 @@ function Overview({ data, go }) {
           ))}
         </section>
       </div>
-      <div className="between mb-3">
+      <div className="between alerts-heading">
         <h2>Restock alerts</h2>
         <button className="link" onClick={() => go("Inventory")}>
           View inventory <ArrowRight size={15} />
@@ -589,26 +702,23 @@ function Records({ data, page, open, admin }) {
   const controls =
     admin && ["Overview", "Inventory", "Purchases"].includes(page);
   return (
-    <div className="panel !p-0 overflow-hidden">
+    <div className="panel records">
       {!home && (
-        <div className="flex flex-wrap gap-3 p-4 items-center">
-          <div className="relative grow">
-            <Search
-              size={16}
-              className="absolute top-3 left-3 text-slate-400"
-            />
+        <div className="toolbar">
+          <div className="search-box">
+            <Search size={16} className="search-icon" />
             <input
               type="search"
               aria-label="Search records"
               placeholder={"Search " + page.toLowerCase()}
-              className="!pl-9 !mt-0"
+              className="search-field"
               value={q}
               onChange={(e) => search(e.target.value)}
             />
           </div>
           {!!options.length && (
             <select
-              className="!w-auto !mt-0"
+              className="status-select"
               aria-label="Filter status"
               onChange={(e) => setFilter(e.target.value)}
             >
@@ -634,7 +744,7 @@ function Records({ data, page, open, admin }) {
           </button>
         </div>
       )}
-      <div className="overflow-auto">
+      <div className="table-scroll">
         <table>
           <thead>
             <tr>
@@ -660,7 +770,7 @@ function Records({ data, page, open, admin }) {
                 ))}
                 {controls && (
                   <td>
-                    <div className="flex gap-3">
+                    <div className="row-actions">
                       {home &&
                         (pending(r.id) ? (
                           "On order"
@@ -710,7 +820,7 @@ function Records({ data, page, open, admin }) {
         </table>
       </div>
       {!rows.length && (
-        <p className="p-8 text-center">
+        <p className="empty-state">
           {home
             ? data.products.length
               ? "All products are above their thresholds."
@@ -722,6 +832,7 @@ function Records({ data, page, open, admin }) {
   );
 }
 function Dashboard() {
+  const [recover, setRecover] = useState(false);
   const [data, setData] = useState(null),
     [page, change] = useState("Overview"),
     [modal, edit] = useState(null),
@@ -747,7 +858,7 @@ function Dashboard() {
   }
   if (!data)
     return (
-      <div className="p-10">
+      <div className="loading">
         {error || "Loading inventory…"}
         {error && <button onClick={refresh}>Retry</button>}
       </div>
@@ -758,16 +869,14 @@ function Dashboard() {
     <>
       {menu && (
         <button
-          className="fixed inset-0 bg-black/40 z-10"
+          className="menu-overlay"
           onClick={() => toggle(false)}
           aria-label="Close navigation"
         />
       )}
       <aside className={menu ? "show" : ""}>
         <Logo />
-        <div className="uppercase text-[10px] tracking-widest mt-12 mb-3 pl-3 text-slate-400">
-          Workspace
-        </div>
+        <div className="nav-label">{data.user.business}</div>
         {Object.entries(nav).map(
           ([key, Icon]) =>
             (admin || key !== "Team") && (
@@ -781,25 +890,34 @@ function Dashboard() {
               </button>
             ),
         )}
-        <div className="mt-auto border-t border-slate-700 pt-5">
-          <div className="flex items-center gap-3 px-2 mb-3">
+        <div className="account">
+          <div className="account-info">
             <b className="avatar">{data.user.name.slice(0, 2).toUpperCase()}</b>
-            <div className="truncate">
+            <div className="account-name">
               {data.user.name}
-              <div className="text-xs text-slate-400">{data.user.role}</div>
+              <div className="account-role">{data.user.role}</div>
             </div>
           </div>
+          <button
+            onClick={() => {
+              toggle(false);
+              setRecover(true);
+            }}
+          >
+            Recovery code
+          </button>
           <button onClick={logout}>
             <LogOut size={18} />
             Sign out
           </button>
         </div>
       </aside>
+      {recover && <Access account close={() => setRecover(false)} />}
       <main>
-        <div className="between mb-7">
-          <div className="flex gap-3 items-center">
+        <div className="between page-heading">
+          <div className="page-title">
             <button
-              className="md:hidden"
+              className="menu-button"
               onClick={() => toggle(true)}
               aria-label="Menu"
             >
@@ -807,7 +925,7 @@ function Dashboard() {
             </button>
             <div>
               <h1>{page}</h1>
-              <p className="hidden sm:block">
+              <p className="page-date">
                 {page === "Activity"
                   ? "Latest 100 changes"
                   : new Date().toLocaleDateString("en-IN", {
@@ -819,7 +937,7 @@ function Dashboard() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="page-actions">
             <button
               className="secondary"
               aria-label="Refresh"

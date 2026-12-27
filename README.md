@@ -1,77 +1,47 @@
-# StockPilot
+# StockPilot | Inventory and order management
 
-A full-stack inventory manager for a small electronics store. Record sales, spot products that need restocking, and receive supplier orders. The demo includes fictional data and uses Indian rupees.
+Each business has its own products, suppliers, sales, purchase orders, staff and activity records. Admins manage inventory and staff. Staff can view their store and record sales. The UI uses React, plain CSS and Recharts. Express serves the frontend and API. PostgreSQL stores the business records.
 
-For GitHub, Neon and Render setup, see [DEPLOY.md](DEPLOY.md).
+## Try it on Windows
 
-## Start on Windows
-
-1. Install Node.js 24 LTS with npm. Extract the ZIP first.
-2. In VS Code, open the StockPilot folder containing package.json. Choose Terminal → New Terminal.
-3. Run these commands. The first downloads dependencies and needs internet.
+Extract into a fresh folder. With Node 24 installed, open the folder containing package.json in VS Code. Run these commands from PowerShell.
 
 ```powershell
-node --version
 npm.cmd ci
+npm.cmd test
 npm.cmd start
 ```
 
-4. Wait for the StockPilot URL and open http://127.0.0.1:3000 in Chrome or Edge. Leave the terminal running. If port 3000 is taken, add PORT=3100 to a file named .env and restart on port 3100.
-5. Create your admin login. Use a new demo password with 10 or more characters. Keep sample data checked for the guided tour. Store your login safely since there is no email recovery.
-6. Stop with Ctrl+C. For subsequent runs use npm.cmd start. On macOS or Linux use npm in place of npm.cmd.
+Open http://127.0.0.1:3000 and choose **Sign up**. Use a unique email, a business name and a password with at least 10 characters and at most 72 UTF-8 bytes. Sample data is optional. Keep your recovery code in a password manager, then choose **Open dashboard**. Use Ctrl+C to stop.
 
-Local mode uses PGlite, an embedded build of PostgreSQL, stored in data/. Start one instance at a time. A new signing key is generated on restart unless JWT_SECRET is configured. Sign in again if prompted.
+Without DATABASE_URL the app stores data in the local data folder using PGlite. Never commit that folder or .env. For an existing Render deployment, read [DEPLOY.md](DEPLOY.md) before connecting to Neon.
 
-## Two-minute demo
+## Quick walkthrough
 
-- In Inventory, search for WM-201. The wireless mouse starts with four units.
-- Choose Record sale in Overview, select Wireless mouse and sell two. The balance becomes two. Try to sell three more and check that the app refuses. Open Sales and export the filtered results as CSV.
-- In Purchases find the wireless mouse order for 20 units. Choose Receive and confirm. Inventory now shows 22 units and the alert disappears. Confirm the change in Activity.
-- In Team, add a staff login. Open a private browser window and sign in as that employee. Staff can record sales and view reports. Only the admin can create orders, receive goods, edit products or manage accounts.
-- For a blank workspace add a supplier first. Add a product with a unique SKU, selling price, stock and alert threshold. A product at or below its threshold appears in Overview. Archive a product only when stock is zero and there are no pending orders.
+1. Register with sample data. In Inventory search WM-201. Sell two of its four units and confirm the balance is two. Try selling three and check that the sale is rejected.
+2. Receive the 20-unit order in Purchases. Stock becomes 22. Check Activity and export the Sales report.
+3. Create a staff user in Team. Use an incognito window to sign in as that employee. They can record sales and cannot edit inventory.
+4. In another session sign up using a different email and leave sample data unchecked. Verify that the first store's products and sales are absent.
 
-## Project map
+## Account rules
 
-| File | What to read |
-| --- | --- |
-| main.jsx | React components, form submissions, search, charts and CSV export |
-| style.css and vite.config.js | Tailwind CSS, responsive layout and Vite build |
-| server.js | Starts Express and connects to the database |
-| api.js | REST endpoints, validation, login, permissions and transaction boundaries |
-| db.js and schema.sql | PostgreSQL adapter, tables, keys and constraints |
-| seed.js | Sample records with closing inventory balances |
-| test.js | Supertest integration tests using the Node test runner |
+- One email identifies one account in one workspace. Business names can repeat. Public registration always creates a new business. Only a business admin adds its staff.
+- Select **Recovery code** after login to generate a new code with the current password. Existing accounts and new staff should do this on first login. Generating a code invalidates the previous one.
+- **Forgot password?** accepts the registered email, current recovery code and a new password. It invalidates existing sessions and displays a replacement code. No email is sent.
+- Sessions expire after eight hours. Sign out clears the current tab's token. The service has no email verification or self-service deletion. Use fictional data for public demos. For commercial use add verified email ownership, stronger abuse controls, backups and security review.
 
-## API
+## Implementation
 
-All paths start with /api. Send JSON. Protected endpoints use an Authorization header with a Bearer token.
+| File | Responsibility |
+|---|---|
+| main.jsx, style.css | Login, forms, responsive views, charts and CSV export |
+| api.js | REST endpoints, JWT sessions, validation, role and workspace checks |
+| schema.sql, db.js | Transactional schema upgrade, constraints and database connections |
+| seed.js | Per-business sample records |
+| test.js, legacy.sql | API, migration, stock and tenant isolation tests, original schema fixture |
+| recover.js | Private operator recovery tool |
+| render.yaml | Render Blueprint |
 
-| Method | Path | Access |
-| --- | --- | --- |
-| GET, POST | /setup | Check configuration or create the first admin |
-| POST | /login | Email and password |
-| GET | /dashboard | Admin and staff. Only admin receives team details |
-| POST | /sales | Both roles. Send product ID as product, qty and a UUID requestId |
-| POST | /suppliers, /team, /products, /orders | Admin |
-| PATCH, DELETE | /products/:id | Admin. DELETE archives an empty product and preserves its history |
-| POST | /orders/:id/receive | Admin. Receive a complete order once |
+The API exposes POST /api/signup, /api/login, /api/reset and authenticated POST /api/recovery. GET /api/dashboard loads the signed-in business. POST /api/sales records a sale. Admin endpoints include POST /api/products, /api/suppliers, /api/orders, /api/orders/:id/receive and /api/team plus PATCH and DELETE /api/products/:id. DELETE archives an empty product with no pending orders. Monetary values are stored in paise.
 
-## Run tests
-
-Run npm.cmd test. Tests use a disposable in-memory database by default. They cover concurrent purchases of the last unit, duplicate receipts, duplicate sale references, role checks, invalid input, account setup and historical prices. The outer suite is counted separately by Node.
-
-For server PostgreSQL, create an empty dedicated database and put its connection URL in .env as DATABASE_URL. Restart the application. It creates the schema automatically. This starts a separate workspace without copying local data. To run tests against a separate PostgreSQL test database, use PowerShell in the project directory.
-
-```powershell
-$env:TEST_DATABASE_URL = 'postgresql://USER:PASSWORD@localhost:5432/stockpilot_test'
-npm.cmd test
-Remove-Item Env:TEST_DATABASE_URL
-```
-
-Replace the example credentials. The test user needs permission to create and drop its own temporary schema. Never point tests at a production database.
-
-## Scope
-
-This is a single-store portfolio app. In hosted mode the first administrator needs a private SETUP_KEY. The local database and hosted database are separate. Keep all credentials outside the repository.
-
-Sessions use eight-hour JWTs in session storage. Sign-out clears the browser token. There is no server-side token revocation. Prices are stored as integer paise. Charts use browser-local calendar days and gross sales, excluding refunds and taxes. Alerts appear in the app. Refresh to see other users' changes. Orders support full receipt only. The dashboard loads full sales history and the latest 100 activity events. Before commercial use, add pagination, backups, session revocation, recovery, independent security review and operational monitoring.
+Tests run in temporary PGlite databases by default. Set TEST_DATABASE_URL to a dedicated, disposable PostgreSQL test database for the API suite. It needs permission to create and drop a test schema. Migration testing uses a temporary local database. Never use live credentials for tests.
