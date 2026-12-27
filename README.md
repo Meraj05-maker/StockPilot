@@ -60,3 +60,17 @@ Without DATABASE_URL the app stores data in the local data folder using PGlite. 
 The API exposes POST /api/signup, /api/login, /api/reset and authenticated POST /api/recovery. GET /api/dashboard loads the signed-in business. POST /api/sales records a sale. Admin endpoints include POST /api/products, /api/suppliers, /api/orders, /api/orders/:id/receive and /api/team plus PATCH and DELETE /api/products/:id. DELETE archives an empty product with no pending orders. Monetary values are stored in paise.
 
 Tests run in temporary PGlite databases by default. Set TEST_DATABASE_URL to a dedicated, disposable PostgreSQL test database for the API suite. It needs permission to create and drop a test schema. Migration testing uses a temporary local database. Never use live credentials for tests.
+
+
+## Technical documentation
+
+- [System architecture](docs/ARCHITECTURE.md)
+- [Database design](docs/DATABASE.md)
+- [REST API](docs/API.md)
+- [Deployment](DEPLOY.md)
+- [Security notes](SECURITY.md)
+- [Screenshot guide](screenshots/README.md)
+
+## Future improvements
+
+Email verification, expanded reporting, automated backups, and additional integration tests.
