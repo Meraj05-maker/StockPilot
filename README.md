@@ -1,4 +1,19 @@
-# StockPilot | Inventory and order management
+# StockPilot – Inventory & Order Management System
+
+**[Live Demo](https://stockpilot-q5ld.onrender.com/)**
+
+React · Node.js · Express · PostgreSQL · Recharts · JWT
+
+## Project structure
+
+```text
+client/       React frontend
+server/       Express API and database configuration
+database/     SQL schema and seed data
+tests/        API and migration tests
+scripts/      Recovery utility
+screenshots/  Screenshot guide
+```
 
 Each business has its own products, suppliers, sales, purchase orders, staff and activity records. Admins manage inventory and staff. Staff can view their store and record sales. The UI uses React, plain CSS and Recharts. Express serves the frontend and API. PostgreSQL stores the business records.
 
@@ -34,12 +49,12 @@ Without DATABASE_URL the app stores data in the local data folder using PGlite. 
 
 | File | Responsibility |
 |---|---|
-| main.jsx, style.css | Login, forms, responsive views, charts and CSV export |
-| api.js | REST endpoints, JWT sessions, validation, role and workspace checks |
-| schema.sql, db.js | Transactional schema upgrade, constraints and database connections |
-| seed.js | Per-business sample records |
-| test.js, legacy.sql | API, migration, stock and tenant isolation tests, original schema fixture |
-| recover.js | Private operator recovery tool |
+| client/main.jsx, client/style.css | Login, forms, responsive views, charts and CSV export |
+| server/routes/api.js | REST endpoints, JWT sessions, validation, role and workspace checks |
+| database/schema.sql, server/config/db.js | Transactional schema upgrade, constraints and database connections |
+| database/seed.js | Per-business sample records |
+| tests/test.js, tests/legacy.sql | API, migration, stock and tenant isolation tests, original schema fixture |
+| scripts/recover.js | Private operator recovery tool |
 | render.yaml | Render Blueprint |
 
 The API exposes POST /api/signup, /api/login, /api/reset and authenticated POST /api/recovery. GET /api/dashboard loads the signed-in business. POST /api/sales records a sale. Admin endpoints include POST /api/products, /api/suppliers, /api/orders, /api/orders/:id/receive and /api/team plus PATCH and DELETE /api/products/:id. DELETE archives an empty product with no pending orders. Monetary values are stored in paise.

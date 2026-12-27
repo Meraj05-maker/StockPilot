@@ -1,6 +1,6 @@
 // Offline operator command. Run privately with DB access after upgrading StockPilot.
 import { createHash, randomBytes } from "node:crypto";
-import { connect } from "./db.js";
+import { connect } from "../server/config/db.js";
 import { createInterface } from "node:readline/promises";
 const prompt = createInterface({
   input: process.stdin,
