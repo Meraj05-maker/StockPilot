@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { appFor } from "./api.js";
-import { connect } from "./db.js";
+import { appFor } from "../server/routes/api.js";
+import { connect } from "../server/config/db.js";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 
@@ -190,7 +190,7 @@ import bcrypt from "bcryptjs";
 test("upgrade retains existing login and inventory on repeated startup", async () => {
   const path = mkdtempSync(join(tmpdir(), "stockpilot-"));
   const old = new PGlite(path);
-  await old.exec(readFileSync("legacy.sql", "utf8"));
+  await old.exec(readFileSync(new URL("./legacy.sql", import.meta.url), "utf8"));
   const password = randomUUID();
   await old.query(
     "INSERT INTO users(name,email,password_hash,role) VALUES('Old','old@example.com',$1,'Admin')",

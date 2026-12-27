@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { connect } from "./db.js";
-import { appFor } from "./api.js";
+import { connect } from "./config/db.js";
+import { appFor } from "./routes/api.js";
 const {
   DATABASE_URL,
   JWT_SECRET,

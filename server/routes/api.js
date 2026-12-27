@@ -3,7 +3,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { seed } from "./seed.js";
+import { seed } from "../../database/seed.js";
 
 function check(condition, message, status = 400) {
   if (!condition) throw Object.assign(new Error(message), { status });
