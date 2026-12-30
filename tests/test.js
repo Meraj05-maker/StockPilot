@@ -5,6 +5,12 @@ import { appFor } from "../server/routes/api.js";
 import { connect } from "../server/config/db.js";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import bcrypt from "bcryptjs";
+import { status } from "../client/utils/format.js";
 
 test("StockPilot API", async (t) => {
   // Use a disposable schema in a dedicated test database.
@@ -44,6 +50,29 @@ test("StockPilot API", async (t) => {
   const dashboard = async () =>
     (await api.get("/api/dashboard").set("Authorization", auth).expect(200))
       .body;
+  await t.test("sample mouse goes from low stock to restocked after a sale and receipt", async () => {
+    const initial = await dashboard();
+    const mouse = initial.products.find((product) => product.sku === "WM-201");
+    const order = initial.orders.find((item) => item.product === mouse.id);
+    const balance = async () =>
+      (await dashboard()).products.find((product) => product.id === mouse.id);
+    const sell = (qty) =>
+      post("sales", { product: mouse.id, qty, requestId: randomUUID() });
+
+    assert.equal(mouse.stock, 4);
+    assert.equal(status(mouse), "Low stock");
+    await sell(2).expect(200);
+    assert.equal((await balance()).stock, 2);
+    await sell(3).expect(409);
+    assert.equal((await balance()).stock, 2);
+    assert.equal((await dashboard()).sales.length, initial.sales.length + 1);
+
+    await post("orders/" + order.id + "/receive", {}).expect(200);
+    const restocked = await balance();
+    assert.equal(restocked.stock, 22);
+    assert.equal(status(restocked), "In stock");
+  });
+
   const vendor = (await dashboard()).suppliers[0].id;
   const product = {
     name: "Mouse",
@@ -182,11 +211,6 @@ test("StockPilot API", async (t) => {
   await db.close();
 });
 
-import { PGlite } from "@electric-sql/pglite";
-import { readFileSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import bcrypt from "bcryptjs";
 test("upgrade retains existing login and inventory on repeated startup", async () => {
   const path = mkdtempSync(join(tmpdir(), "stockpilot-"));
   const old = new PGlite(path);
